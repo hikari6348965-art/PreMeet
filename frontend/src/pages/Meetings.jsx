@@ -2,15 +2,18 @@ import { createPortal } from "react-dom";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { api, formatApiErrorDetail } from "../lib/api";
-import { Card, StatusBadge, PageHeader, formatDateTime, meetingTypeLabel, MEETING_TYPES } from "../components/ui-helpers";
+import { Card, StatusBadge, formatDateTime, meetingTypeLabel, MEETING_TYPES } from "../components/ui-helpers";
 import { toast } from "sonner";
-import { Plus, Loader2, CalendarClock, X, ArrowRight } from "lucide-react";
+import { Plus, Loader2, CalendarClock, X, ArrowRight, Search, SlidersHorizontal, Building2, Clock3 } from "lucide-react";
+import "../../styles/meetings.css";
 
 export default function Meetings() {
   const [meetings, setMeetings] = useState(null);
   const [contacts, setContacts] = useState([]);
   const [showModal, setShowModal] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState("all");
   const [form, setForm] = useState({
     title: "", meeting_type: "discovery", start_time: "", objective: "", attendees: "", contact_id: "", company: "",
   });
@@ -22,9 +25,13 @@ export default function Meetings() {
     e.preventDefault();
     setSaving(true);
     try {
+      const startTime = new Date(form.start_time);
+      if (Number.isNaN(startTime.getTime())) {
+        throw new Error("Please choose a valid start time.");
+      }
       const payload = {
         ...form,
-        start_time: new Date(form.start_time).toISOString(),
+        start_time: startTime.toISOString(),
         attendees: form.attendees.split(",").map((s) => s.trim()).filter(Boolean),
         contact_id: form.contact_id || null,
       };
@@ -34,45 +41,117 @@ export default function Meetings() {
       setForm({ title: "", meeting_type: "discovery", start_time: "", objective: "", attendees: "", contact_id: "", company: "" });
       load();
     } catch (err) {
-      toast.error(formatApiErrorDetail(err.response?.data?.detail));
+      toast.error(err?.message || formatApiErrorDetail(err.response?.data?.detail));
     } finally { setSaving(false); }
   };
 
   if (!meetings) return <div className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
 
+  const now = Date.now();
+  const normalizedQuery = typeof query === "string" ? query.trim().toLowerCase() : "";
+  const visibleMeetings = meetings
+    .filter((meeting) => {
+      const searchText = `${meeting.title} ${meeting.company || ""} ${meetingTypeLabel(meeting.meeting_type)}`.toLowerCase();
+      const matchesQuery = searchText.includes(normalizedQuery);
+      const startTimestamp = new Date(meeting.start_time).getTime();
+      const isPast = Number.isFinite(startTimestamp) && startTimestamp < now;
+      const matchesFilter =
+        filter === "all" ||
+        (filter === "upcoming" && !isPast) ||
+        (filter === "past" && isPast);
+      return matchesQuery && matchesFilter;
+    })
+    .sort((a, b) => {
+      const aTime = new Date(a.start_time).getTime();
+      const bTime = new Date(b.start_time).getTime();
+      return (Number.isFinite(aTime) ? aTime : 0) - (Number.isFinite(bTime) ? bTime : 0);
+    });
+  const upcomingCount = meetings.filter((meeting) => {
+    const startTimestamp = new Date(meeting.start_time).getTime();
+    return Number.isFinite(startTimestamp) && startTimestamp >= now;
+  }).length;
+  const briefsCount = meetings.filter((meeting) => meeting.brief_id).length;
+
   return (
-    <div data-testid="meetings-page">
-      <PageHeader
-        title="Meetings"
-        subtitle="Your upcoming and past meetings. Generate a brief for any of them."
-        action={
-          <button onClick={() => setShowModal(true)} data-testid="add-meeting-button"
-            className="h-11 px-5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm flex items-center gap-2 hover:bg-primary/90 transition-all active:scale-[0.98]">
+    <div data-testid="meetings-page" className="meetings-page">
+      <section className="meetings-hero">
+        <div className="meetings-hero-copy">
+          <span className="meetings-eyebrow">Schedule</span>
+          <h1>Meetings</h1>
+          <p>Plan, prepare, and revisit every conversation.</p>
+        </div>
+        <div className="meetings-hero-actions">
+          <div className="meetings-summary">
+            <div><strong>{upcomingCount}</strong><span>Upcoming</span></div>
+            <div><strong>{briefsCount}</strong><span>Briefs</span></div>
+          </div>
+          <button onClick={() => setShowModal(true)} data-testid="add-meeting-button" className="meetings-add-button">
             <Plus className="h-4 w-4" /> Add meeting
           </button>
-        }
-      />
+        </div>
+        <div className="meetings-hero-orbit" aria-hidden="true" />
+      </section>
 
-      {meetings.length === 0 ? (
-        <Card className="p-12 text-center">
-          <CalendarClock className="h-10 w-10 text-muted-foreground mx-auto" />
-          <p className="mt-4 font-medium">No meetings yet</p>
-          <p className="text-sm text-muted-foreground mt-1">Add a meeting to generate your first brief.</p>
+      <div className="meetings-toolbar">
+        <label className="meetings-search">
+          <Search className="h-4 w-4" />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search meetings"
+            aria-label="Search meetings"
+          />
+        </label>
+        <div className="meetings-filters" role="group" aria-label="Filter meetings">
+          <SlidersHorizontal className="h-4 w-4" />
+          {[
+            ["all", "All"],
+            ["upcoming", "Upcoming"],
+            ["past", "Past"],
+          ].map(([value, label]) => (
+            <button
+              key={value}
+              type="button"
+              className={filter === value ? "active" : ""}
+              onClick={() => setFilter(value)}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {visibleMeetings.length === 0 ? (
+        <Card className="meetings-empty p-12 text-center">
+          <div className="meetings-empty-icon"><CalendarClock className="h-7 w-7" /></div>
+          <p className="mt-4 font-semibold">{meetings.length === 0 ? "No meetings yet" : "No meetings found"}</p>
+          <p className="text-sm text-muted-foreground mt-1">
+            {meetings.length === 0 ? "Add a meeting to generate your first brief." : "Try a different search or filter."}
+          </p>
+          {meetings.length === 0 && (
+            <button onClick={() => setShowModal(true)} className="meetings-empty-button">
+              <Plus className="h-4 w-4" /> Add meeting
+            </button>
+          )}
         </Card>
       ) : (
-        <div className="grid sm:grid-cols-2 gap-4">
-          {meetings.map((m) => (
+        <div className="meetings-grid">
+          {visibleMeetings.map((m, index) => (
             <Link key={m.id} to={`/app/meetings/${m.id}`} data-testid={`meeting-card-${m.id}`}
-              className="group rounded-xl border border-border bg-card p-5 hover:-translate-y-1 hover:shadow-md hover:border-primary/30 transition-all duration-200">
-              <div className="flex items-start justify-between gap-3">
-                <span className="font-mono-label text-[10px] text-muted-foreground">{meetingTypeLabel(m.meeting_type)}</span>
+              className="meeting-card"
+              style={{ "--meeting-delay": `${Math.min(index * 65, 260)}ms` }}>
+              <div className="meeting-card-top">
+                <span className="meeting-type">{meetingTypeLabel(m.meeting_type)}</span>
                 <StatusBadge status={m.status} />
               </div>
-              <h3 className="mt-2 font-semibold text-lg leading-snug group-hover:text-primary transition">{m.title}</h3>
-              <p className="mt-1 text-sm text-muted-foreground">{m.company || "—"}</p>
-              <div className="mt-4 flex items-center justify-between">
-                <span className="text-xs text-muted-foreground font-mono-label">{formatDateTime(m.start_time)}</span>
-                <span className="text-sm text-primary font-medium flex items-center gap-1 group-hover:gap-2 transition-all">
+              <h3>{m.title}</h3>
+              <div className="meeting-company">
+                <Building2 className="h-3.5 w-3.5" />
+                <span>{m.company || "No company"}</span>
+              </div>
+              <div className="meeting-card-footer">
+                <span className="meeting-time"><Clock3 className="h-3.5 w-3.5" />{formatDateTime(m.start_time)}</span>
+                <span className="meeting-action">
                   {m.brief_id ? "View brief" : "Prepare"} <ArrowRight className="h-3.5 w-3.5" />
                 </span>
               </div>
@@ -83,8 +162,8 @@ export default function Meetings() {
 
       {showModal && createPortal(
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4" data-testid="add-meeting-modal">
-          <div className="fixed inset-0 bg-black/40" onClick={() => setShowModal(false)} />
-          <Card className="relative w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto overscroll-contain">
+          <div className="add-meeting-modal-backdrop fixed inset-0 bg-black/40" onClick={() => setShowModal(false)} />
+          <Card className="add-meeting-modal-card relative w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto overscroll-contain">
             <div className="flex items-center justify-between mb-5">
               <h2 className="font-bold text-lg">Add a meeting</h2>
               <button onClick={() => setShowModal(false)} data-testid="add-meeting-close" className="p-1 text-muted-foreground hover:text-foreground"><X className="h-5 w-5" /></button>

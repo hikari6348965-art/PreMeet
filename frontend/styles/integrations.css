@@ -1,0 +1,238 @@
+.integrations-page {
+  max-width: 1180px;
+  margin: 0 auto;
+  padding: 28px 24px 56px;
+}
+
+.integrations-hero {
+  position: relative;
+  overflow: hidden;
+  margin-bottom: 32px;
+  padding: 22px 24px;
+  border: 1px solid rgba(11, 15, 26, 0.08);
+  border-radius: 18px;
+  background:
+    radial-gradient(circle at 92% 20%, rgba(255, 196, 0, 0.16), transparent 22%),
+    linear-gradient(135deg, #ffffff 0%, #f7f8fb 100%);
+}
+
+.integrations-hero::after {
+  content: "";
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  right: -95px;
+  bottom: -120px;
+  border: 1px solid rgba(11, 15, 26, 0.09);
+  border-radius: 50%;
+  box-shadow: 0 0 0 24px rgba(11, 15, 26, 0.025), 0 0 0 48px rgba(11, 15, 26, 0.018);
+}
+
+.integration-stat {
+  position: relative;
+  z-index: 1;
+  min-width: 108px;
+  border-left: 1px solid rgba(11, 15, 26, 0.09);
+  padding: 4px 18px;
+}
+
+.integration-section {
+  margin-top: 28px;
+}
+
+.integration-section-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 13px;
+  color: #667085;
+  animation: integrations-fade-up 420ms cubic-bezier(.2,.8,.2,1) both;
+}
+
+.integration-section-heading::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  margin-left: 4px;
+  background: linear-gradient(90deg, rgba(11, 15, 26, 0.10), transparent);
+}
+
+.integration-card {
+  --card-accent: #64748b;
+  position: relative;
+  isolation: isolate;
+  min-height: 172px;
+  overflow: hidden;
+  padding: 20px;
+  border-color: rgba(11, 15, 26, 0.10);
+  background: rgba(255, 255, 255, 0.92);
+  box-shadow: 0 7px 22px rgba(11, 15, 26, 0.055);
+  transform: translateY(0);
+  transition:
+    transform 260ms cubic-bezier(.2,.8,.2,1),
+    box-shadow 260ms ease,
+    border-color 260ms ease;
+  animation: integrations-fade-up 480ms cubic-bezier(.2,.8,.2,1) both;
+  animation-delay: var(--card-delay, 0ms);
+}
+
+.integration-card::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0 auto 0 0;
+  width: 3px;
+  background: var(--card-accent);
+  opacity: 0.58;
+  transform: scaleY(0.28);
+  transform-origin: bottom;
+  transition: transform 280ms cubic-bezier(.2,.8,.2,1), opacity 280ms ease;
+}
+
+.integration-card:hover {
+  transform: translateY(-7px) scale(1.012);
+  border-color: color-mix(in srgb, var(--card-accent) 24%, transparent);
+  box-shadow: 0 18px 36px rgba(11, 15, 26, 0.12);
+}
+
+.integration-card:hover::before {
+  transform: scaleY(1);
+  opacity: 1;
+}
+
+.integration-card-glow {
+  position: absolute;
+  z-index: -1;
+  width: 150px;
+  height: 150px;
+  right: -95px;
+  top: -95px;
+  border-radius: 50%;
+  background: var(--card-accent);
+  opacity: 0;
+  filter: blur(12px);
+  transition: opacity 260ms ease, transform 360ms cubic-bezier(.2,.8,.2,1);
+  transform: translate(14px, -14px);
+}
+
+.integration-card:hover .integration-card-glow {
+  opacity: 0.10;
+  transform: translate(0, 0);
+}
+
+.integration-card-calendar { --card-accent: #2563eb; }
+.integration-card-email { --card-accent: #0f9f75; }
+.integration-card-notes { --card-accent: #9a6700; }
+.integration-card-Contacts { --card-accent: #7c3aed; }
+.integration-card-crm { --card-accent: #db2777; }
+
+.integration-provider-icon {
+  position: relative;
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: 0 0 46px;
+  place-items: center;
+  border: 1px solid color-mix(in srgb, var(--card-accent) 16%, transparent);
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--card-accent) 8%, white);
+  color: var(--card-accent);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-weight: 800;
+  transition: transform 260ms cubic-bezier(.2,.8,.2,1), background 260ms ease;
+}
+
+.integration-card:hover .integration-provider-icon {
+  transform: translateY(-2px) rotate(-3deg);
+  background: color-mix(in srgb, var(--card-accent) 12%, white);
+}
+
+.integration-provider-category-icon {
+  position: absolute;
+  right: -5px;
+  bottom: -5px;
+  width: 18px;
+  height: 18px;
+  padding: 3px;
+  border: 2px solid white;
+  border-radius: 50%;
+  background: var(--card-accent);
+  color: white;
+  opacity: 0;
+  transform: translate(5px, 5px) scale(.7);
+  transition: opacity 220ms ease, transform 220ms cubic-bezier(.2,.8,.2,1);
+}
+
+.integration-card:hover .integration-provider-category-icon {
+  opacity: 1;
+  transform: translate(0, 0) scale(1);
+}
+
+.integration-action {
+  border: 1px solid transparent;
+  transition:
+    transform 180ms cubic-bezier(.2,.8,.2,1),
+    box-shadow 180ms ease,
+    background 180ms ease,
+    border-color 180ms ease;
+}
+
+.integration-action:hover:not(:disabled) {
+  transform: translateY(-2px);
+}
+
+.integration-action-primary {
+  background: #0b0f1a;
+  color: white;
+  box-shadow: 0 6px 14px rgba(11, 15, 26, 0.12);
+}
+
+.integration-action-primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--card-accent) 82%, #0b0f1a);
+  box-shadow: 0 9px 18px color-mix(in srgb, var(--card-accent) 22%, transparent);
+}
+
+.integration-action-secondary {
+  border-color: rgba(11, 15, 26, 0.12);
+  background: white;
+  color: #475467;
+}
+
+.integration-action-secondary:hover:not(:disabled) {
+  border-color: #ef4444;
+  color: #b91c1c;
+  background: #fffafa;
+}
+
+.integration-card.is-connected {
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--card-accent) 3%, white), white 55%);
+}
+
+@keyframes integrations-fade-up {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 640px) {
+  .integrations-page { padding: 0px !important; }
+  .integrations-hero { padding: 18px; }
+  .integration-stat { min-width: 92px; padding: 2px 10px; }
+  .integration-card { min-height: 168px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .integration-card,
+  .integration-section-heading,
+  .integration-provider-icon,
+  .integration-action {
+    animation: none;
+    transition: none;
+  }
+  .integration-card:hover,
+  .integration-card:hover .integration-provider-icon,
+  .integration-action:hover:not(:disabled) {
+    transform: none;
+  }
+}

@@ -1,11 +1,13 @@
 import { createPortal } from "react-dom";
 import { useEffect, useState, useMemo } from "react";
 import { api, formatApiErrorDetail } from "../lib/api";
-import { Card, PageHeader } from "../components/ui-helpers";
+import { Card } from "../components/ui-helpers";
 import { toast } from "sonner";
 import {
   Search, Plus, Users, Loader2, X, StickyNote, Building2, Mail, AlertTriangle, Upload,
+  CalendarDays, ArrowRight, FileText,
 } from "lucide-react";
+import "../../styles/client-memory.css";
 
 export default function ClientMemory() {
   const [contacts, setContacts] = useState(null);
@@ -71,116 +73,140 @@ export default function ClientMemory() {
   if (!contacts) return <div className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>;
 
   return (
-    <div data-testid="client-memory-page" style={{ padding: "25px" }}>
-      <PageHeader title="Client Memory" subtitle="A unified profile per client — notes, commitments and meeting history with their sources."
-        action={
-          <button onClick={() => setShowAdd(true)} data-testid="add-contact-button"
-            className="h-11 px-5 rounded-lg bg-primary text-primary-foreground font-semibold text-sm flex items-center gap-2 hover:bg-primary/90 transition active:scale-[0.98]">
+    <div data-testid="client-memory-page" className="client-memory-page">
+      <section className="client-memory-hero">
+        <div className="client-memory-hero-copy">
+          <span className="client-memory-eyebrow">Relationship hub</span>
+          <h1>Client Memory</h1>
+          <p>Your notes, commitments, and meeting history—kept in one clear profile.</p>
+        </div>
+        <div className="client-memory-hero-actions">
+          <div className="client-memory-summary">
+            <strong>{contacts.length}</strong>
+            <span>{contacts.length === 1 ? "Contact" : "Contacts"}</span>
+          </div>
+          <button onClick={() => setShowAdd(true)} data-testid="add-contact-button" className="client-add-button">
             <Plus className="h-4 w-4" /> Add contact
           </button>
-        } />
+        </div>
+        <div className="client-memory-orbit" aria-hidden="true" />
+      </section>
 
-      <div className="grid lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-5">
-          <div className="relative mb-4">
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+      <div className="client-memory-layout">
+        <aside className="client-directory">
+          <div className="client-search-wrap">
+            <Search className="h-4 w-4" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} data-testid="client-search-input"
               placeholder="Search contacts or companies…"
-              className="w-full h-11 pl-10 pr-3 rounded-lg border border-input bg-card text-sm focus:outline-none focus:ring-2 focus:ring-ring/40 focus:border-primary transition" />
+              aria-label="Search contacts or companies" />
           </div>
           {filtered.length === 0 ? (
-            <Card className="p-10 text-center"><Users className="h-8 w-8 text-muted-foreground mx-auto" /><p className="mt-3 text-sm text-muted-foreground">No contacts found.</p></Card>
+            <Card className="client-directory-empty">
+              <Users className="h-7 w-7" />
+              <p>{contacts.length === 0 ? "No contacts yet" : "No contacts found"}</p>
+            </Card>
           ) : (
-            <div className="space-y-2">
-              {filtered.map((c) => (
+            <div className="client-directory-list">
+              {filtered.map((c, index) => (
                 <button key={c.id} onClick={() => openContact(c)} data-testid={`contact-item-${c.id}`}
-                  className={`w-full text-left p-4 rounded-xl border transition-all ${selected?.id === c.id ? "border-primary ring-1 ring-primary bg-accent/30" : "border-border bg-card hover:border-primary/40"}`}>
-                  <div className="flex items-center gap-3">
-                    <div className="h-10 w-10 rounded-full bg-primary/10 flex items-center justify-center text-primary font-semibold">{c.name.charAt(0)}</div>
-                    <div className="min-w-0">
-                      <p className="font-medium truncate">{c.name}</p>
-                      <p className="text-xs text-muted-foreground truncate">{c.title} · {c.company}</p>
-                    </div>
+                  className={`client-contact-row ${selected?.id === c.id ? "active" : ""}`}
+                  style={{ "--contact-delay": `${Math.min(index * 55, 220)}ms` }}>
+                  <div className="client-avatar">{c.name.charAt(0).toUpperCase()}</div>
+                  <div className="client-contact-copy">
+                    <p>{c.name}</p>
+                    <span>{[c.title, c.company].filter(Boolean).join(" · ") || "No details"}</span>
                   </div>
+                  <ArrowRight className="client-contact-arrow h-4 w-4" />
                 </button>
               ))}
             </div>
           )}
-        </div>
+        </aside>
 
-        <div className="lg:col-span-7">
+        <main className="client-profile">
           {!selected ? (
-            <Card className="p-12 text-center h-full flex flex-col items-center justify-center">
-              <Users className="h-10 w-10 text-muted-foreground" />
-              <p className="mt-4 font-medium">Select a contact</p>
-              <p className="text-sm text-muted-foreground mt-1">View their full memory profile.</p>
+            <Card className="client-profile-empty">
+              <div className="client-profile-empty-icon"><Users className="h-8 w-8" /></div>
+              <p>Select a contact</p>
+              <span>View their full memory profile.</span>
             </Card>
           ) : !detail ? (
-            <div className="flex justify-center py-20"><Loader2 className="h-6 w-6 animate-spin text-primary" /></div>
+            <div className="client-profile-loading"><Loader2 className="h-6 w-6 animate-spin" /></div>
           ) : (
-            <Card className="p-6" data-testid="contact-detail">
-              <div className="flex items-start gap-4">
-                <div className="h-14 w-14 rounded-full bg-primary/10 flex items-center justify-center text-primary font-bold text-xl">{detail.contact.name.charAt(0)}</div>
-                <div className="flex-1">
-                  <h2 className="text-xl font-bold tracking-tight">{detail.contact.name}</h2>
-                  <p className="text-muted-foreground text-sm">{detail.contact.title}</p>
-                  <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-                    {detail.contact.company && <span className="flex items-center gap-1.5"><Building2 className="h-4 w-4" />{detail.contact.company}</span>}
-                    {detail.contact.email && <span className="flex items-center gap-1.5"><Mail className="h-4 w-4" />{detail.contact.email}</span>}
+            <Card className="client-profile-card" data-testid="contact-detail">
+              <header className="client-profile-header">
+                <div className="client-profile-avatar">{detail.contact.name.charAt(0).toUpperCase()}</div>
+                <div className="client-profile-heading">
+                  <h2>{detail.contact.name}</h2>
+                  {detail.contact.title && <p>{detail.contact.title}</p>}
+                  <div className="client-profile-meta">
+                    {detail.contact.company && <span><Building2 className="h-4 w-4" />{detail.contact.company}</span>}
+                    {detail.contact.email && <span><Mail className="h-4 w-4" />{detail.contact.email}</span>}
                   </div>
                 </div>
-              </div>
+              </header>
 
               {detail.contact.preferences?.length > 0 && (
-                <div className="mt-4 flex flex-wrap gap-1.5">
-                  {detail.contact.preferences.map((p, i) => <span key={i} className="px-2.5 py-1 rounded-md bg-accent text-accent-foreground text-xs">{p}</span>)}
+                <div className="client-preferences">
+                  {detail.contact.preferences.map((p, i) => <span key={i}>{p}</span>)}
                 </div>
               )}
 
-              <div className="mt-6 grid sm:grid-cols-3 gap-3">
-                <Stat label="Notes" value={detail.notes.length} />
-                <Stat label="Commitments" value={detail.commitments.length} />
-                <Stat label="Meetings" value={detail.meetings.length} />
+              <div className="client-profile-stats">
+                <Stat icon={StickyNote} label="Notes" value={detail.notes.length} tone="blue" />
+                <Stat icon={AlertTriangle} label="Commitments" value={detail.commitments.length} tone="amber" />
+                <Stat icon={CalendarDays} label="Meetings" value={detail.meetings.length} tone="violet" />
               </div>
 
-              <div className="mt-6 flex items-center justify-between">
-                <h3 className="font-semibold flex items-center gap-2"><StickyNote className="h-4 w-4 text-primary" /> Notes</h3>
-                <div className="flex items-center gap-2">
-                  <label className="h-9 px-3 rounded-lg border border-border text-sm font-medium flex items-center gap-1.5 cursor-pointer hover:border-primary/40 transition" data-testid="import-note-label">
-                    <Upload className="h-3.5 w-3.5" /> Import
-                    <input type="file" accept=".txt,.md,.csv" className="hidden" onChange={uploadNote} data-testid="import-note-input" />
-                  </label>
-                  <button onClick={() => setShowNote(true)} data-testid="add-note-button" className="h-9 px-3 rounded-lg bg-primary text-primary-foreground text-sm font-medium flex items-center gap-1.5 hover:bg-primary/90 transition">
-                    <Plus className="h-3.5 w-3.5" /> Note
-                  </button>
+              <section className="client-section">
+                <div className="client-section-heading">
+                  <h3><StickyNote className="h-4 w-4" /> Notes</h3>
+                  <div className="client-section-actions">
+                    <label className="client-import-button" data-testid="import-note-label">
+                      <Upload className="h-3.5 w-3.5" /> Import
+                      <input type="file" accept=".txt,.md,.csv" className="hidden" onChange={uploadNote} data-testid="import-note-input" />
+                    </label>
+                    <button onClick={() => setShowNote(true)} data-testid="add-note-button" className="client-note-button">
+                      <Plus className="h-3.5 w-3.5" /> Note
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <div className="mt-3 space-y-3">
-                {detail.notes.length === 0 ? <p className="text-sm text-muted-foreground">No notes yet.</p> :
-                  detail.notes.map((n) => (
-                    <div key={n.id} className="p-3 rounded-lg border border-border bg-secondary/30">
-                      <div className="flex items-center justify-between"><p className="font-medium text-sm">{n.title}</p><span className="font-mono-label text-[10px] text-muted-foreground">{n.source_type}</span></div>
-                      <p className="text-sm text-muted-foreground mt-1 leading-relaxed">{n.content}</p>
-                    </div>
+                <div className="client-note-list">
+                  {detail.notes.length === 0 ? (
+                    <div className="client-section-empty"><FileText className="h-5 w-5" /><p>No notes yet.</p></div>
+                  ) : detail.notes.map((n) => (
+                    <article key={n.id} className="client-note">
+                      <div className="client-note-heading">
+                        <p>{n.title}</p>
+                        <span>{n.source_type}</span>
+                      </div>
+                      <p className="client-note-content">{n.content}</p>
+                    </article>
                   ))}
-              </div>
+                </div>
+              </section>
 
               {detail.commitments.length > 0 && (
-                <>
-                  <h3 className="mt-6 font-semibold flex items-center gap-2"><AlertTriangle className="h-4 w-4 text-primary" /> Commitments</h3>
-                  <div className="mt-3 space-y-2">
+                <section className="client-section client-commitments">
+                  <div className="client-section-heading">
+                    <h3><AlertTriangle className="h-4 w-4" /> Commitments</h3>
+                  </div>
+                  <div className="client-commitment-list">
                     {detail.commitments.map((c) => (
-                      <div key={c.id} className="flex items-start gap-2 text-sm p-2.5 rounded-lg bg-secondary/30">
-                        <span className={`mt-0.5 h-2 w-2 rounded-full shrink-0 ${c.status === "overdue" ? "bg-destructive" : "bg-primary"}`} />
-                        <div><p>{c.description}</p><span className="font-mono-label text-[10px] text-muted-foreground">{c.source_label}</span></div>
+                      <div key={c.id} className="client-commitment">
+                        <span className={c.status === "overdue" ? "overdue" : ""} />
+                        <div>
+                          <p>{c.description}</p>
+                          <small>{c.source_label}</small>
+                        </div>
                       </div>
                     ))}
                   </div>
-                </>
+                </section>
               )}
             </Card>
           )}
-        </div>
+        </main>
       </div>
 
       {showAdd && (
@@ -216,15 +242,21 @@ export default function ClientMemory() {
   );
 }
 
-function Stat({ label, value }) {
-  return <div className="p-3 rounded-lg bg-secondary/40 text-center"><p className="text-2xl font-extrabold">{value}</p><p className="text-xs text-muted-foreground">{label}</p></div>;
+function Stat({ icon: Icon, label, value, tone }) {
+  return (
+    <div className={`client-profile-stat client-profile-stat-${tone}`}>
+      <div><Icon className="h-4 w-4" /></div>
+      <p>{value}</p>
+      <span>{label}</span>
+    </div>
+  );
 }
 function Modal({ title, onClose, children }) {
   return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4" data-testid="client-memory-modal">
-      <div className="fixed inset-0 bg-black/40" onClick={onClose} />
-      <Card className="relative w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto overscroll-contain">
-        <div className="flex items-center justify-between mb-5"><h2 className="font-bold text-lg">{title}</h2><button onClick={onClose} data-testid="client-memory-modal-close" className="p-1 text-muted-foreground hover:text-foreground"><X className="h-5 w-5" /></button></div>
+      <div className="client-modal-backdrop fixed inset-0 bg-black/40" onClick={onClose} />
+      <Card className="client-modal-card relative w-full max-w-lg p-6 max-h-[90vh] overflow-y-auto overscroll-contain">
+        <div className="client-modal-heading"><h2>{title}</h2><button onClick={onClose} data-testid="client-memory-modal-close"><X className="h-5 w-5" /></button></div>
         {children}
       </Card>
     </div>,

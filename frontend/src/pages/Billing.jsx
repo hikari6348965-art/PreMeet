@@ -1,10 +1,11 @@
 import { useEffect, useState, useCallback } from "react";
 import { api, formatApiErrorDetail } from "../lib/api";
 import { startCheckout } from "../lib/checkout";
-import { Card, PageHeader, StatusBadge, formatDateTime } from "../components/ui-helpers";
+import { Card, StatusBadge, formatDateTime } from "../components/ui-helpers";
 import { PlanCard } from "../components/PlanCard";
 import { toast } from "sonner";
-import { Loader2, Receipt, ShieldCheck } from "lucide-react";
+import { Loader2, Receipt, ShieldCheck, CreditCard, Sparkles, CalendarClock } from "lucide-react";
+import "../../styles/billing.css";
 import {
   AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription,
   AlertDialogFooter, AlertDialogCancel, AlertDialogAction,
@@ -14,32 +15,52 @@ function CurrentPlan({ sub, usage }) {
   const used = usage?.usage?.briefs_generated ?? 0;
   const allowance = sub.plan.brief_allowance;
   const paid = sub.plan.price_monthly > 0;
+  const pct = allowance ? Math.min(100, Math.round((used / allowance) * 100)) : 0;
   return (
-    <Card className="p-6 mb-8 flex flex-col sm:flex-row sm:items-center justify-between gap-4" data-testid="billing-current-plan">
-      <div>
-        <p className="text-sm text-muted-foreground">Current plan</p>
-        <p className="text-2xl font-bold tracking-tight mt-0.5" data-testid="billing-current-plan-name">{sub.plan.name}</p>
-        <p className="text-sm text-muted-foreground mt-1" data-testid="billing-usage">{used} of {allowance} briefs used this month</p>
+    <Card className="billing-current-card" data-testid="billing-current-plan">
+      <div className="billing-current-heading">
+        <div className="billing-current-icon"><CreditCard className="h-5 w-5" /></div>
+        <div>
+          <p>Current plan</p>
+          <h2 data-testid="billing-current-plan-name">{sub.plan.name}</h2>
+        </div>
       </div>
-      {paid && (
-        <p className="text-sm text-muted-foreground" data-testid="billing-period-end">
-          Active until <span className="font-medium text-foreground">{formatDateTime(sub.subscription.current_period_end)}</span>. Renew anytime — no auto-charge.
-        </p>
-      )}
+      <div className="billing-current-usage">
+        <div className="billing-current-usage-copy">
+          <span data-testid="billing-usage">{used} of {allowance} briefs used</span>
+          <strong>{pct}%</strong>
+        </div>
+        <div className="billing-current-bar"><div style={{ width: `${pct}%` }} /></div>
+      </div>
+      {paid ? (
+        <div className="billing-current-period" data-testid="billing-period-end">
+          <CalendarClock className="h-4 w-4" />
+          <span>Active until <strong>{formatDateTime(sub.subscription.current_period_end)}</strong></span>
+        </div>
+      ) : <div className="billing-current-period"><ShieldCheck className="h-4 w-4" /><span>No charge · renew whenever you choose</span></div>}
     </Card>
   );
 }
 
 function PaymentHistory({ rows }) {
   return (
-    <Card className="p-6 mt-8">
-      <h2 className="font-semibold flex items-center gap-2 mb-3"><Receipt className="h-4 w-4 text-primary" /> Payment history</h2>
-      {rows.length === 0 ? <p className="text-sm text-muted-foreground" data-testid="billing-no-payments">No payments yet.</p> : (
-        <ul className="divide-y divide-border text-sm" data-testid="billing-payments-list">
+    <Card className="billing-payment-card">
+      <div className="billing-payment-heading">
+        <div><Receipt className="h-4 w-4" /><h2>Payment history</h2></div>
+        {rows.length > 0 && <span>{rows.length} {rows.length === 1 ? "payment" : "payments"}</span>}
+      </div>
+      {rows.length === 0 ? <div className="billing-no-payments" data-testid="billing-no-payments"><Receipt className="h-5 w-5" /><p>No payments yet.</p></div> : (
+        <ul data-testid="billing-payments-list">
           {rows.map((r) => (
-            <li key={r.id} className="py-3 flex items-center justify-between gap-4">
-              <span><span className="font-medium">{r.plan_name}</span> <span className="text-muted-foreground">· ₹{r.amount_inr.toLocaleString("en-IN")}</span></span>
-              <span className="flex items-center gap-3 text-muted-foreground">{formatDateTime(r.paid_at || r.created_at)} <StatusBadge status={r.status === "paid" ? "done" : "failed"} /></span>
+            <li key={r.id}>
+              <div className="billing-payment-plan">
+                <span className="billing-payment-icon"><CreditCard className="h-4 w-4" /></span>
+                <div><strong>{r.plan_name}</strong><small>{formatDateTime(r.paid_at || r.created_at)}</small></div>
+              </div>
+              <div className="billing-payment-status">
+                <strong>₹{r.amount_inr.toLocaleString("en-IN")}</strong>
+                <StatusBadge status={r.status === "paid" ? "done" : "failed"} />
+              </div>
             </li>
           ))}
         </ul>
@@ -83,16 +104,30 @@ export default function Billing() {
   const ctaLabel = (p) => p.price_monthly === 0 ? "Switch to free" : p.order > currentOrder ? `Upgrade to ${p.name}` : `Switch to ${p.name}`;
 
   return (
-    <div data-testid="billing-page" style={{padding: "25px"}}>
-      <PageHeader title="Billing" subtitle="Pick the plan that fits how many meetings you prep for." />
+    <div data-testid="billing-page" className="billing-page">
+      <section className="billing-hero">
+        <div className="billing-hero-copy">
+          <span className="billing-eyebrow">Subscription</span>
+          <h1>Billing</h1>
+          <p>Choose the plan that fits how many meetings you prepare for.</p>
+        </div>
+        <div className="billing-hero-badge"><Sparkles className="h-4 w-4" /> 30-day access</div>
+        <div className="billing-hero-orbit" aria-hidden="true" />
+      </section>
       <CurrentPlan sub={sub} usage={usage} />
-      <div className="grid md:grid-cols-3 gap-5">
+      <div className="billing-section-heading">
+        <div>
+          <span>Plans</span>
+          <h2>Find your pace</h2>
+        </div>
+      </div>
+      <div className="billing-plans">
         {plans.map((p) => (
           <PlanCard key={p.id} plan={p} current={p.id === sub.plan.id} busy={busy === p.id} onSelect={select} ctaLabel={ctaLabel} />
         ))}
       </div>
-      <p className="mt-4 text-xs text-muted-foreground flex items-center gap-1.5">
-        <ShieldCheck className="h-3.5 w-3.5" /> Prices in USD; payments are processed securely by Razorpay in INR. Each payment covers 30 days.
+      <p className="billing-security-note">
+        <ShieldCheck className="h-4 w-4" /> Prices are listed in USD. Razorpay securely processes payments in INR for 30-day access.
       </p>
       <PaymentHistory rows={payments} />
       <AlertDialog open={!!confirmFree} onOpenChange={(o) => !o && setConfirmFree(null)}>

@@ -6,6 +6,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { Logo } from "../Logo";
+import "../../../styles/DashboardLayout.css";
 
 const nav = [
   { to: "/app", icon: LayoutDashboard, label: "Dashboard", end: true, testid: "nav-dashboard" },
@@ -26,10 +27,10 @@ export default function DashboardLayout() {
 
   const navContent = (
     <>
-      <div className="flex items-center gap-2 px-5 py-5 border-b border-white/10">
-        <Logo tone="white" className="h-7" />
+      <div className="sidebar-brand">
+        <Logo tone="ink" className="h-7" />
       </div>
-      <nav className="flex-1 px-3 py-4 space-y-1">
+      <nav className="sidebar-nav">
         {nav.map((item) => (
           <NavLink
             key={item.to}
@@ -38,8 +39,7 @@ export default function DashboardLayout() {
             data-testid={item.testid}
             onClick={() => setOpen(false)}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${isActive ? "bg-white text-ink shadow-none" : "text-white/60 hover:bg-white/10 hover:text-white"
-              }`
+              `sidebar-nav-item ${isActive ? "active" : ""}`
             }
           >
             <item.icon className="h-[18px] w-[18px]" />
@@ -52,8 +52,7 @@ export default function DashboardLayout() {
             data-testid="nav-admin"
             onClick={() => setOpen(false)}
             className={({ isActive }) =>
-              `flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-all duration-200 ${isActive ? "bg-white text-ink shadow-none" : "text-white/60 hover:bg-white/10 hover:text-white"
-              }`
+              `sidebar-nav-item ${isActive ? "active" : ""}`
             }
           >
             <ShieldCheck className="h-[18px] w-[18px]" />
@@ -61,20 +60,20 @@ export default function DashboardLayout() {
           </NavLink>
         )}
       </nav>
-      <div className="px-3 py-4 border-t border-white/10">
-        <div className="flex items-center gap-3 px-2 py-2">
-          <div className="h-9 w-9 rounded-full bg-signal flex items-center justify-center text-ink font-bold text-sm">
+      <div className="sidebar-account">
+        <div className="sidebar-user">
+          <div className="sidebar-avatar">
             {(user?.name || "U").charAt(0).toUpperCase()}
           </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium truncate text-white" data-testid="sidebar-user-name">{user?.name}</p>
-            <p className="text-xs text-white/50 truncate">{user?.email}</p>
+          <div className="sidebar-user-copy">
+            <p data-testid="sidebar-user-name">{user?.name}</p>
+            <p>{user?.email}</p>
           </div>
         </div>
         <button
           onClick={handleLogout}
           data-testid="logout-button"
-          className="mt-2 w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-white/60 hover:bg-white/10 hover:text-white transition-colors"
+          className="sidebar-signout"
         >
           <LogOut className="h-[18px] w-[18px]" /> Sign out
         </button>
@@ -84,14 +83,14 @@ export default function DashboardLayout() {
 
   return (
     <div className="min-h-screen flex bg-background">
-      <aside className="hidden lg:flex w-64 flex-col bg-ink fixed inset-y-0 z-30">
+      <aside className="sidebar hidden lg:flex">
         {navContent}
       </aside>
 
       {open && (
         <div className="lg:hidden fixed inset-0 z-50 flex">
           <div className="fixed inset-0 bg-black/30" onClick={() => setOpen(false)} />
-          <aside className="relative w-64 flex flex-col bg-ink">{navContent}</aside>
+          <aside className="sidebar relative lg:hidden">{navContent}</aside>
         </div>
       )}
 
