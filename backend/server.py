@@ -1272,7 +1272,7 @@ async def initiate(provider: str, request: Request):
             # continue
             state_doc = await db.oauth_states.find_one({"state": state})
             if state_doc:
-                user = await db.users.find_one({"_id": ObjectId(state_doc["user_id"])})
+                user = await db.users.find_one({"id": ObjectId(state_doc["user_id"])})
                 clientID = os.getenv("SALESFORCE_CLIENT_ID")
                 clientSeceret = os.getenv("SALESFORCE_CLIENT_SECERET")
                 redirectURI = os.getenv("SALESFORCE_REDIRECT_URI")
@@ -1368,7 +1368,7 @@ async def initiate(provider: str, request: Request):
         else:
             state_doc = await db.oauth_states.find_one({"state": state})
             if state_doc:
-                user = await db.users.find_one({"_id": ObjectId(state_doc["user_id"])})
+                user = await db.users.find_one({"id": ObjectId(state_doc["user_id"])})
                 if user:
                     # get the tokens
                     url = "https://savvycal.com/oauth/token"
@@ -1528,7 +1528,7 @@ async def initiate(provider: str, request: Request):
         else:
             state_doc = await db.oauth_states.find_one({"state": state})
             if state_doc:
-                user = await db.users.find_one({"_id": ObjectId(state_doc["user_id"])})
+                user = await db.users.find_one({"id": ObjectId(state_doc["user_id"])})
                 if user:
                     token_url = "https://app.frontapp.com/oauth/token"
                     front_clientID = os.getenv("FRONT_MAIL_CLIENTID")
@@ -1766,10 +1766,10 @@ async def connect_integration(provider: str, user=Depends(authmod.get_current_us
                 return {"ok": True, "status": "redirect", "provider": "savyycall", "authorization_url": auth_url}
             elif row.get("name") == "Front Mail":
                 clientID = os.getenv("FRONT_MAIL_CLIENTID")
-                redirectURI = os.getenv("FRONT_MAIL_REDIRECT_URI")
+                clientSeceret = os.getenv("FRONT_MAIL_SECERET")
 
                 # Generate the state
-                existingState = await db.oauth_states.find_one({"user_id": user["id"]})
+                existingState = db.oauth_states.find_one({"user_id": user["id"]})
                 state = ""
                 if existingState:
                     # simply update it
@@ -1795,8 +1795,7 @@ async def connect_integration(provider: str, user=Depends(authmod.get_current_us
                 params = {
                     "response_type": "code",
                     "client_id": clientID,
-                    "redirect_uri": redirectURI,
-                    "state": state
+                    "redirect_uri": clientSeceret
                 }
                 auth_url = ("https://app.frontapp.com/oauth/authorize?"+urlencode(params))
                 return {"ok": True, "status": "redirect", "provider": "front", "authorization_url": auth_url}

@@ -66,8 +66,11 @@ async def ensure_user_subscription(user_id: str):
 
 async def ensure_integration_rows(user_id: str):
     for item in INTEGRATION_CATALOG:
-        existing = await db.integrations.find_one({"user_id": user_id, "provider": item["provider"]})
-        if not existing:
+        existing_rows = await db.integrations.find({
+            "user_id": user_id,
+            "provider": item["provider"],
+        }).to_list(10)
+        if not existing_rows:
             await db.integrations.insert_one({
                 "id": new_id(),
                 "user_id": user_id,
@@ -80,6 +83,21 @@ async def ensure_integration_rows(user_id: str):
                 "last_sync": None,
                 "error": None,
             })
+        elif len(existing_rows) > 1:
+            keeper = next(
+                (row for row in existing_rows if row.get("status") == "connected"),
+                existing_rows[0],
+            )
+            duplicate_ids = [
+                row["id"] for row in existing_rows
+                if row.get("id") != keeper.get("id")
+            ]
+            if duplicate_ids:
+                await db.integrations.delete_many({
+                    "user_id": user_id,
+                    "provider": item["provider"],
+                    "id": {"$in": duplicate_ids},
+                })
 
 
 async def ensure_preferences(user_id: str, profession: str = "consultant"):
