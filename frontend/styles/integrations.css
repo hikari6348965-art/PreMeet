@@ -28,6 +28,54 @@
   box-shadow: 0 0 0 24px rgba(11, 15, 26, 0.025), 0 0 0 48px rgba(11, 15, 26, 0.018);
 }
 
+.integration-system-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 8px;
+  padding: 14px 16px;
+  border: 1px solid #f4d58d;
+  border-radius: 14px;
+  background:
+    linear-gradient(135deg, rgba(255, 248, 225, 0.96), rgba(255, 252, 244, 0.96));
+  box-shadow: 0 6px 18px rgba(146, 106, 13, 0.055);
+  color: #6b4e12;
+  animation: integrations-fade-up 420ms cubic-bezier(.2,.8,.2,1) both;
+}
+
+.integration-system-notice-icon {
+  display: grid;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 34px;
+  place-items: center;
+  border-radius: 10px;
+  background: #fff1bd;
+  color: #a15c00;
+}
+
+.integration-system-notice-label {
+  margin: 1px 0 3px;
+  color: #8a5a00;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.integration-system-notice-text {
+  margin: 0;
+  color: #71551f;
+  font-size: 13px;
+  line-height: 1.55;
+}
+
+.integration-system-notice-text strong {
+  color: #5d4514;
+  font-weight: 800;
+}
+
 .integration-stat {
   position: relative;
   z-index: 1;

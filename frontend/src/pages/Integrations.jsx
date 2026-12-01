@@ -3,7 +3,7 @@ import { useSearchParams } from "react-router-dom";
 import { api, formatApiErrorDetail } from "../lib/api";
 import { Card, StatusBadge, formatDateTime } from "../components/ui-helpers";
 import { toast } from "sonner";
-import { Loader2, CalendarClock, Database, StickyNote, Mail, Plug, RefreshCw } from "lucide-react";
+import { Loader2, CalendarClock, Database, StickyNote, Mail, Plug, RefreshCw, AlertTriangle } from "lucide-react";
 import "../../styles/integrations.css";
 
 const icons = { calendar: CalendarClock, crm: Database, notes: StickyNote, email: Mail };
@@ -170,6 +170,17 @@ export default function Integrations() {
           </div>
         </div>
       </div>
+      <aside className="integration-system-notice" role="alert" aria-label="Google OAuth verification notice">
+        <div className="integration-system-notice-icon" aria-hidden="true">
+          <AlertTriangle className="h-5 w-5" />
+        </div>
+        <div className="min-w-0">
+          <p className="integration-system-notice-label">System notice</p>
+          <p className="integration-system-notice-text">
+            Dear Users, we're currently undergoing Google's OAuth verification process, so you may encounter an <strong>"Unverified App"</strong> warning when connecting your Google account. We're working to get this resolved as soon as possible. Thank you for your patience and understanding!
+          </p>
+        </div>
+      </aside>
       <div>
         {["calendar", "email", "notes", "Contacts", "crm"].filter((c) => dedupedGrouped[c]).map((cat) => {
           const Icon = icons[cat] || Plug;
