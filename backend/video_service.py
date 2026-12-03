@@ -252,7 +252,7 @@ async def extract_notes(transcript: str, meeting: dict) -> dict:
         response = await client.chat.completions.create(
             model=os.environ.get(
                 "GROQ_MODEL",
-                "llama-3.3-70b-versatile",
+                "openai/gpt-oss-120b",
             ),
             messages=[
                 {
